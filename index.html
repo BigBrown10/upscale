@@ -72,7 +72,22 @@ nav.top a.cta { border:var(--border); background:var(--accent-coral); color:var(
 .badge { display:inline-block; font-size:.6875rem; padding:.2rem .6rem; border-radius:var(--radius-pill);
   border:var(--border-subtle); color:var(--text-secondary); margin-top:.5rem; }
 .offer-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
-@media (max-width:768px){ .offer-grid { grid-template-columns:1fr; } nav.top { gap:.5rem; } }
+@media (max-width:768px){
+  .offer-grid { grid-template-columns:1fr; }
+  nav.top { gap:.4rem; flex-wrap:wrap; justify-content:flex-end; font-size:.7rem; }
+  header.site { padding:0 1rem; flex-direction:column; height:auto; padding:.75rem 1rem; gap:.5rem; }
+  .hero { padding:2.5rem 1.25rem 2rem; }
+  .hero h1 { font-size:clamp(1.6rem, 7vw, 2rem); }
+  .section { padding:2rem 1.25rem; }
+  .section h2 { font-size:clamp(1.35rem, 6vw, 1.6rem); }
+  .price-hero { padding:1.25rem; }
+  .price-hero .big { font-size:clamp(1.8rem, 8vw, 2.4rem); }
+  .video-card .meta { padding:.85rem 1rem; }
+  .video-card .meta table, .video-card .meta tbody, .video-card .meta tr { display:block; }
+  .video-card .meta td { display:block; padding:.1rem 0; }
+  .video-card .meta td.k { display:inline-block; min-width:5.5em; }
+  .contact-strip { padding:1rem 1.25rem 2.5rem; }
+}
 .offer-card { border:var(--border); border-radius:var(--radius-md); background:var(--white); padding:1.5rem; }
 .offer-card h3 { font-size:var(--font-size-lg); margin-bottom:.75rem; }
 .offer-card ul { list-style:none; }
