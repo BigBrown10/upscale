@@ -2,13 +2,13 @@ Subject: {subject_line}
 
 Hi {name},
 
-I'm Mudy, cofounder at openloft.xyz. We're rolling out a new product: 4K restoration for old film catalogs, video and audio.
+I'm Mudy, cofounder at openloft.xyz. We're rolling out a new product: 4K restoration for old film catalogs. Video and audio, full feature, 3-7 day turnaround.
 
-Beta partners get their first feature at $0 service fee, you cover compute only ($50-700 per film depending on runtime). Market rate is $1,000-3,500 per feature.
+Beta offer: your first feature at $0 service fee. You cover compute only ($50-700 per film by runtime). The usual market rate is $1,000-3,500 per feature, or $7-29 per minute at per-minute services.
 
-Before/after samples on real films: https://upscale.openloft.xyz
+Before and after samples on real public-domain films: https://upscale.openloft.xyz
 
-Want a free pilot on one of your titles? Just reply with the film.
+If you want to see it on your own footage, reply with a title you control and we run a free 45-60 second pilot on it.
 
 Mudy
 Cofounder, OpenLoft

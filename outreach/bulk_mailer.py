@@ -64,9 +64,9 @@ def render(tpl: str, row: dict) -> tuple[str, str]:
     ctype = REGION_TYPE.get(region, "catalog owners")
     name = row.get("ContactName", "").strip() or "there"
     subject = random.choice([
-        f"4K restorations for {company}'s catalog — 3-7 day turnaround",
-        f"{company}: catalog upscaling, far under industry rates",
-        f"Sample ready: your catalog at 4K — {company}",
+        f"4K restoration for {company}'s catalog",
+        f"{company}: free 4K pilot on one title",
+        f"Question about {company}'s older titles",
     ])
     body = tpl.format(name=name, company=company, company_type=ctype,
                       subject_line=subject, sender_name=SENDER_NAME,
