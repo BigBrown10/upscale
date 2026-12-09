@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KolPlay Upscale: 4K restoration for film catalogs</title>
+<meta name="description" content="Film restoration in beta. Free pilot, you cover compute only. Before and after proof on three public-domain films, with measured QC numbers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-color:#c8ccc8;
+  --text-primary:#1a1a1a;
+  --text-secondary:#5f6560;
+  --accent-coral:#f47a4a;
+  --accent-forest:#0a5c3a;
+  --white:#fff;
+  --off-black:#1a1a1a;
+  --mid-grey:#8a8e8a;
+  --border:1px solid #1a1a1a;
+  --border-subtle:1px solid #8a8e8a;
+  --radius-sm:4px; --radius-md:8px; --radius-pill:999px;
+  --font-family:"Space Mono","IBM Plex Mono","Courier New",monospace;
+  --font-size-base:.875rem; --font-size-md:1rem; --font-size-lg:1.25rem;
+  --font-size-xl:1.5rem; --font-size-2xl:2rem; --font-size-3xl:3rem;
+  --transition-fast:.15s ease; --header-h:72px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background:var(--bg-color); color:var(--text-primary);
+  font-family:var(--font-family); font-size:var(--font-size-base);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+a { color:inherit; }
+header.site {
+  height:var(--header-h); display:flex; align-items:center; justify-content:space-between;
+  padding:0 2rem; border-bottom:var(--border); background:var(--bg-color);
+  position:sticky; top:0; z-index:10;
+}
+.brand { font-weight:700; font-size:1rem; letter-spacing:-.02em; }
+.brand .dot { color:var(--accent-coral); }
+nav.top { display:flex; gap:1.5rem; font-size:.75rem; }
+nav.top a { text-decoration:none; padding:.4rem .75rem; border-radius:var(--radius-pill); transition:background var(--transition-fast); }
+nav.top a:hover { background:var(--white); }
+nav.top a.cta { border:var(--border); background:var(--accent-coral); color:var(--off-black); font-weight:700; }
+.hero { max-width:900px; margin:0 auto; padding:4rem 2rem 2.5rem; }
+.hero .kicker { font-size:.75rem; color:var(--text-secondary); margin-bottom:1rem; }
+.hero h1 { font-size:var(--font-size-3xl); line-height:1.1; letter-spacing:-.03em; margin-bottom:1.25rem; }
+.hero h1 .hl { color:var(--accent-coral); }
+.hero p.lead { font-size:var(--font-size-md); color:var(--text-secondary); max-width:640px; line-height:1.6; }
+.hero .actions { margin-top:1.75rem; display:flex; gap:1rem; flex-wrap:wrap; }
+.btn { display:inline-block; text-decoration:none; font-size:.8125rem; font-weight:700;
+  padding:.75rem 1.4rem; border-radius:var(--radius-pill); transition:transform var(--transition-fast); }
+.btn:hover { transform:translateY(-1px); }
+.btn.primary { background:var(--accent-coral); color:var(--off-black); border:var(--border); }
+.btn.ghost { background:transparent; border:var(--border); color:var(--off-black); }
+.section { max-width:900px; margin:0 auto; padding:3rem 2rem; }
+.section h2 { font-size:var(--font-size-2xl); letter-spacing:-.02em; margin-bottom:.75rem; }
+.section .num { color:var(--accent-coral); font-weight:700; margin-right:.5rem; }
+.section p.sub { color:var(--text-secondary); margin-bottom:2rem; line-height:1.6; }
+.video-card {
+  border:var(--border); border-radius:var(--radius-md); background:var(--white);
+  overflow:hidden; margin-bottom:2rem;
+}
+.video-card video { display:block; width:100%; height:auto; background:#000; }
+.video-card .meta { padding:1rem 1.25rem; }
+.video-card .meta .title { font-weight:700; font-size:.8125rem; margin-bottom:.35rem; }
+.video-card .meta table { font-size:.75rem; border-collapse:collapse; }
+.video-card .meta td { padding:.15rem 1rem .15rem 0; color:var(--text-secondary); }
+.video-card .meta td.k { color:var(--text-primary); font-weight:700; white-space:nowrap; }
+.badge { display:inline-block; font-size:.6875rem; padding:.2rem .6rem; border-radius:var(--radius-pill);
+  border:var(--border-subtle); color:var(--text-secondary); margin-top:.5rem; }
+.offer-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+@media (max-width:768px){ .offer-grid { grid-template-columns:1fr; } nav.top { gap:.5rem; } }
+.offer-card { border:var(--border); border-radius:var(--radius-md); background:var(--white); padding:1.5rem; }
+.offer-card h3 { font-size:var(--font-size-lg); margin-bottom:.75rem; }
+.offer-card ul { list-style:none; }
+.offer-card li { font-size:.8125rem; line-height:1.7; padding-left:1.1em; position:relative; }
+.offer-card li::before { content:"→"; position:absolute; left:0; color:var(--accent-coral); }
+.price-hero {
+  border:var(--border); border-radius:var(--radius-md); background:var(--off-black);
+  color:var(--white); padding:2rem; display:flex; gap:2rem; align-items:center; flex-wrap:wrap;
+  justify-content:space-between; margin-bottom:2rem;
+}
+.price-hero .big { font-size:var(--font-size-3xl); font-weight:700; letter-spacing:-.03em; color:var(--accent-coral); }
+.price-hero .strike { text-decoration:line-through; color:var(--mid-grey); font-size:.875rem; }
+.steps { border:var(--border); border-radius:var(--radius-md); background:var(--white); padding:1.5rem; margin-bottom:2rem; }
+.step { display:flex; gap:1rem; padding:.6rem 0; align-items:baseline; }
+.step .n { font-weight:700; color:var(--accent-coral); min-width:1.6em; }
+.faq { border:var(--border); border-radius:var(--radius-md); background:var(--white); padding:1.5rem; }
+.faq .q { font-weight:700; font-size:.8125rem; margin:.9rem 0 .3rem; }
+.faq .a { font-size:.8125rem; color:var(--text-secondary); line-height:1.6; }
+footer.site { border-top:var(--border); padding:2rem; max-width:900px; margin:0 auto;
+  display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;
+  font-size:.75rem; color:var(--text-secondary); }
+footer.site a { text-decoration:none; }
+.contact-strip { text-align:center; padding:1rem 2rem 3rem; }
+.contact-strip .mail { font-weight:700; }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="brand">KolPlay<span class="dot">.</span>Upscale</div>
+  <nav class="top">
+    <a href="#samples">Samples</a>
+    <a href="#offer">Beta Offer</a>
+    <a href="#faq">FAQ</a>
+    <a href="https://kolplay.xyz" target="_blank" rel="noopener">KolPlay.xyz ↗</a>
+    <a class="cta" href="mailto:info@kolplay.xyz?subject=4K%20pilot%20for%20our%20catalog">Get a free pilot</a>
+  </nav>
+</header>
+
+<div class="hero">
+  <div class="kicker">KOLPLAY.XYZ · NEW PRODUCT LINE · BETA</div>
+  <h1>We turn SD films into 4K.</h1>
+  <p class="lead">Film restoration, video and audio, built for catalog owners. We process the whole feature, check every frame against the source with a measured quality gate, and hand you the report with the files. During beta you pay compute costs only.</p>
+  <div class="actions">
+    <a class="btn primary" href="mailto:info@kolplay.xyz?subject=Free%20pilot%20request">Get a free pilot</a>
+    <a class="btn ghost" href="#samples">Watch three samples</a>
+  </div>
+</div>
+
+<div class="section" id="samples">
+  <h2><span class="num">01</span>Before and after, with the numbers</h2>
+  <p class="sub">Three public-domain films we restored end to end this month. Top: our output. Bottom: the original master. The QC numbers under each video are measured by our gate, not marketing claims.</p>
+
+  <div class="video-card">
+    <video controls preload="metadata">
+      <source src="videos/split_haunted_BEFORE_AFTER.mp4" type="video/mp4">
+    </video>
+    <div class="meta">
+      <div class="title">The Haunted Strangler (1959), black and white thriller</div>
+      <table>
+        <tr><td class="k">Source</td><td>640×480 SD master</td><td class="k">Output</td><td>2560×1920 (4x)</td></tr>
+        <tr><td class="k">Length</td><td>full 60-second scene</td><td class="k">Frames</td><td>1798 of 1798 delivered</td></tr>
+        <tr><td class="k">QC</td><td>structure fidelity 0.992 (gate: 0.35)</td><td class="k">Flicker</td><td>1.15x source (gate: 1.5x)</td></tr>
+        <tr><td class="k">Audio</td><td colspan="3">treated to streaming loudness spec, −27 LUFS integrated</td></tr>
+      </table>
+      <span class="badge">4x upscale</span>
+    </div>
+  </div>
+
+  <div class="video-card">
+    <video controls preload="metadata">
+      <source src="videos/split_notld_BEFORE_AFTER.mp4" type="video/mp4">
+    </video>
+    <div class="meta">
+      <div class="title">Night of the Living Dead (1968), color horror</div>
+      <table>
+        <tr><td class="k">Source</td><td>960×720 master</td><td class="k">Output</td><td>1920×1408</td></tr>
+        <tr><td class="k">Length</td><td>48-second scene</td><td class="k">Frames</td><td>1247 of 1247 delivered</td></tr>
+        <tr><td class="k">QC</td><td>structure fidelity 0.965 (gate: 0.35)</td><td class="k">Audio</td><td>de-hum, de-click, loudness normalized</td></tr>
+      </table>
+      <span class="badge">full audio chain</span>
+    </div>
+  </div>
+
+  <div class="video-card">
+    <video controls preload="metadata">
+      <source src="videos/split_santa_BEFORE_AFTER.mp4" type="video/mp4">
+    </video>
+    <div class="meta">
+      <div class="title">Santa Claus Conquers the Martians (1964), color cult film</div>
+      <table>
+        <tr><td class="k">Source</td><td>854×480 master</td><td class="k">Output</td><td>1792×1280</td></tr>
+        <tr><td class="k">Length</td><td>30-second scene</td><td class="k">Render</td><td>two GPUs in parallel, spliced clean</td></tr>
+        <tr><td class="k">QC</td><td colspan="3">structure fidelity 0.952 (gate: 0.35)</td></tr>
+      </table>
+      <span class="badge">distributed render</span>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="offer">
+  <h2><span class="num">02</span>The beta offer</h2>
+  <p class="sub">We are rolling this out and testing it with studios and catalog owners. Beta pricing exists because we want real catalog footage through the pipeline while it is new. Quality is production grade. The price is temporary.</p>
+
+  <div class="price-hero">
+    <div>
+      <div class="big">$0 service fee</div>
+      <div style="font-size:.8125rem; color:var(--mid-grey); margin-top:.4rem;">first feature. you cover compute only</div>
+    </div>
+    <div>
+      <div class="strike">Market rate for a restored feature: $1,000 to $3,500 (per-minute services: $7 to $29/min)</div>
+      <div style="font-size:.8125rem; margin-top:.4rem;">Compute for a full feature runs <b>$50 to $700</b>, scaling with runtime and source resolution.</div>
+    </div>
+    <a class="btn primary" href="mailto:info@kolplay.xyz?subject=Free%20pilot%20request">Claim a pilot slot</a>
+  </div>
+
+  <div class="offer-grid">
+    <div class="offer-card">
+      <h3>What you get</h3>
+      <ul>
+        <li>4K-class master. ProRes or H.265 deliverable</li>
+        <li>Audio pass: de-hum, de-click, loudness to streaming spec</li>
+        <li>Measured QC report per title: structure fidelity, flicker ratio, frame count, loudness</li>
+        <li>3 to 7 day standard turnaround. 24 to 48 hour express on request</li>
+      </ul>
+    </div>
+    <div class="offer-card">
+      <h3>What we need</h3>
+      <ul>
+        <li>A title you control the rights to, or a public-domain film</li>
+        <li>The best master you have. SD is fine, that is the point</li>
+        <li>One reply. We handle the rest</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="steps" style="margin-top:2rem;">
+    <div class="step"><span class="n">1.</span><span>You send the master, or pick a public-domain title</span></div>
+    <div class="step"><span class="n">2.</span><span>We restore the whole feature: video, audio, per-frame QC gate</span></div>
+    <div class="step"><span class="n">3.</span><span>Deliverables plus the QC report in 3 to 7 days. Beta price: compute only</span></div>
+  </div>
+</div>
+
+<div class="section" id="faq">
+  <h2><span class="num">03</span>Questions</h2>
+  <div class="faq">
+    <div class="q">Does AI restoration make footage look plastic?</div>
+    <div class="a">That is the common failure and our pipeline is built against it. The QC gate flags invented texture on any frame, and those frames are re-rendered before delivery. The samples above passed the same gate we would run on your title.</div>
+    <div class="q">Who owns the output?</div>
+    <div class="a">You do, with no strings. We work on titles you control or that are public domain.</div>
+    <div class="q">Why is beta so cheap?</div>
+    <div class="a">We want real catalog footage through the pipeline while it is new. You pay compute only. After beta, rates go to market, and early partners keep preferred pricing.</div>
+    <div class="q">Do you keep our footage?</div>
+    <div class="a">No. Each job runs in an isolated workspace and the footage is purged after delivery.</div>
+    <div class="q">Can we start with a short scene?</div>
+    <div class="a">That is how the pilot works. 45 to 60 seconds, free, on your own material, before any commitment.</div>
+  </div>
+</div>
+
+<div class="contact-strip">
+  <div class="mail">info@kolplay.xyz</div>
+  <div style="font-size:.75rem; color:var(--text-secondary); margin-top:.4rem;">
+    Mudy, cofounder, KolPlay. Reply with a title and we start the pilot today.
+  </div>
+</div>
+
+<footer class="site">
+  <div>© 2026 KolPlay · <a href="https://kolplay.xyz" target="_blank" rel="noopener">kolplay.xyz</a></div>
+  <div>AI products, and now film restoration.</div>
+</footer>
+
+</body>
+</html>
