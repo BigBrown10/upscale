@@ -1,0 +1,15 @@
+Subject: {subject_line}
+
+Hi {name},
+
+I'm Mudy, cofounder at openloft.xyz. We're rolling out a new product: 4K restoration for old film catalogs, video and audio.
+
+Beta partners get their first feature at $0 service fee, you cover compute only ($50-700 per film depending on runtime). Market rate is $1,000-3,500 per feature.
+
+Before/after samples on real films: https://upscale.openloft.xyz
+
+Want a free pilot on one of your titles? Just reply with the film.
+
+Mudy
+Cofounder, KolPlay
+info@openloft.xyz
