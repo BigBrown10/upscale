@@ -70,7 +70,9 @@ def render(tpl: str, row: dict) -> tuple[str, str]:
     ])
     body = tpl.format(name=name, company=company, company_type=ctype,
                       subject_line=subject, sender_name=SENDER_NAME,
-                      sender_email=SENDER_EMAIL)
+                      sender_email=SENDER_EMAIL,
+                      linkedin_url=os.environ.get("CV_LINKEDIN_URL", ""),
+                      calendly_url=os.environ.get("CV_CALENDLY_URL", ""))
     return subject, body
 
 
