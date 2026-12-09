@@ -1,0 +1,13 @@
+{
+  "passed": false,
+  "tier": "A",
+  "checks": {
+    "flicker_ratio": 4.0973467862513075,
+    "sharpness_proxy": 136.0,
+    "pts_drift_ms": 0.0,
+    "true_peak_dbtp": -99.0
+  },
+  "failed": [
+    "flicker_ratio 4.10 > 1.5"
+  ]
+}

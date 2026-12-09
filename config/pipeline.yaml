@@ -1,0 +1,141 @@
+# CineVault-Restore pipeline configuration
+# Thresholds and pinned revisions. Changing a threshold requires re-running the canary suite.
+
+job:
+  rights_gate_seconds: 180        # > this duration requires --rights-attestation
+  purge_temp: false
+
+ingest:
+  allowed_demuxers: [mov, mp4, matroska, avi, mpegts, mpeg]
+  protocol_whitelist: "file,pipe"
+  reject_vfr: true                # unless constant frame rate normalizable
+
+normalize:
+  intermediate_codec: ffv1
+  verify_601_to_709: true
+
+cadence:
+  ivtc: fieldmatch+decimate       # telecined material
+  deinterlace_fallback: qtgmc     # vapoursynth sidecar, GPU profile only
+  deflicker: reduceflicker
+  degrain_before_restore: true
+
+scene_split:
+  detector: ContentDetector
+  threshold: 27.0
+  min_scene_len_frames: 24
+  temporal_overlap_frames: 8      # context only, never concatenated
+
+restore:
+  bulk_model: flashvsr-v1.1
+  bulk_runner: nvidia-flashdreams
+  scale_pass1: 2
+  fallback_per_shot: seedvr2-3b
+  finish_model: realesrgan-4x-nomos8kschat-l
+  target_width: 3840
+  target_height: 2160
+  lanczos_final: true
+  tile_size: 512
+  tile_overlap: 128               # >= 20% of tile per community rule
+  batch_size: 9                   # 4n+1
+  temporal_overlap: 12            # 8-16 range
+  precision: bf16
+  backend_boot_check: triton      # abort if silent SDPA dense fallback
+  color_lock_vs_source: false     # ON preserves fade — leave off unless graded reference exists
+  grain:
+    degrain: true
+    regrain: match_source
+
+face:
+  model: pmrf                     # MIT. trio: pmrf | diffbir | vqfr-v2
+  detector: scrfd_10g_gnkps
+  det_thresh: 0.3
+  det_size: 640
+  min_face_px: 64                 # below: skip silently, never gate
+  identity_threshold: 0.85        # restoration-fidelity bar
+  identity_banding:
+    - {max_px: 96, threshold: 0.75}
+    - {max_px: 160, threshold: 0.80}
+    - {max_px: 9999, threshold: 0.85}
+  match: per_track_average        # never per-frame
+
+audio:
+  sample_rate: 48000
+  bit_depth: 24
+  dehum_freqs: [50, 60]           # + harmonics auto-detected
+  dehum_before_split: true
+  separation:
+    model: bandit-dme             # D/M/E; fallback demucs-htdemucs_ft 2-stem
+    fallback_model: demucs-htdemucs_ft
+  dialogue_enhance: mossformer2-se-48k
+  replace_score:
+    ducking: sidechaincompress    # NOT static -6dB
+    duck_level_db: -6.0
+  loudnorm:
+    mode: two_pass_linear         # linear=true, measure then apply
+    streaming_lufs: -27           # dialogue-gated (Netflix-style)
+    broadcast_lufs: -23
+    tp_dbtp: -2.0
+    lra_min: 10
+    lra_max: 18
+    resample_after: 48000
+  sync:
+    drift_ms: 15
+    correction: aresample_async1_firstpts0
+
+qc:
+  tier_a:
+    musiq_floor: 55.0            # calibrated on canaries; recheck after first real run
+    clipiqa_floor: 0.45
+    flicker_ratio_max: 1.5       # vs source variance
+    pts_drift_ms: 15
+    true_peak_dbtp: -2.0
+  tier_b:
+    arcface_per_track: true
+  tier_c:
+    vmaf_neg_advisory: 82        # advisory only, never gates
+    vmaf_regression_floor: 35    # collapse detector
+    free_eye_triage: false       # OpenRouter vision for disputed chunks; enable later
+  escalation:
+    - targeted_region_rerun
+    - seedvr2_per_shot
+    - esrgan_only_fallback
+  max_attempts_per_chunk: 3
+
+weights:
+  pin_mode: sha256_or_hf_revision   # abort on mismatch
+  flashvsr_v1_1:
+    hf_repo: JunhaoZhuang/FlashVSR-v1.1
+    revision: PIN_ON_FIRST_RUN     # full commit hash, set at first download
+  realesrgan_nomos8k:
+    revision: PIN_ON_FIRST_RUN
+  pmrf:
+    hf_repo: ohayonguy/PMRF_blind_face_image_restoration
+    revision: PIN_ON_FIRST_RUN
+  mossformer2_se_48k:
+    revision: PIN_ON_FIRST_RUN
+  bandit_dme:
+    revision: PIN_ON_FIRST_RUN
+
+packager:
+  prores:
+    codec: prores_ks
+    profile: hq
+    audio: pcm_s24le
+  web:
+    codec: libx265
+    profile: main10
+    crf: 16
+    audio: aac
+    audio_bitrate: 320k
+  demo:
+    height: 1080
+    seconds: 45
+    selection: max_dialogue_energy
+    labels: ["ORIGINAL SD", "RESTORED 4K"]
+
+workers:
+  gpu: rt4090                      # NEVER 5090 (sm120 BSA fallback ghosts)
+  max_workers: 20
+  lease_seconds: 900
+  backend_assert: triton

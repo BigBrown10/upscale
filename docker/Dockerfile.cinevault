@@ -1,0 +1,61 @@
+# CineVault-Restore production image — FlashVSR v1.1 full pipeline env
+# Build:  docker build -f docker/Dockerfile.cinevault -t cinevault-v1 .
+# Or on a rented Vast box WITHOUT docker: run docker/setup_box.sh + the
+# finalize steps (torchao/transformers pins, official repo, shim) then
+# use Vast's "Create Template from Instance" — that is the registry path.
+#
+# This Dockerfile = the same proven sequence, codified:
+#   torch 2.6.0+cu124 (sparse kernels verified), flashdreams runner,
+#   both mandatory patches (cuda-graphs-off + CV_SCALE), official
+#   OpenImagingLab repo with Triton attention shim, pins (torchao 0.13.0,
+#   transformers 4.44.2), weights pulled at build or mounted from volume.
+
+FROM nvidia/cuda:12.4.1-devel-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3.12 python3.12-dev python3-pip git ffmpeg yasm nasm meson ninja-build curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# torch 2.6.0+cu124 — the pinned, verified base
+RUN pip3 install --index-url https://download.pytorch.org/whl/cu124 torch==2.6.0 torchvision
+
+# flashdreams runner (FlashVSR integration)
+RUN git clone https://github.com/NVIDIA/flashdreams.git /root/flashdreams \
+    && cd /root/flashdreams \
+    && (uv sync --package flashdreams-flashvsr --inexact || true)
+
+# MANDATORY PATCHES (crash + scale fixes, 7-8 Dec)
+RUN python3 - <<'PYEOF'
+from pathlib import Path
+p = Path("/root/flashdreams/integrations_v2/flashvsr/config.py")
+s = p.read_text(); s = s.replace("use_cuda_graph=True", "use_cuda_graph=False"); p.write_text(s)
+p2 = Path("/root/flashdreams/integrations_v2/flashvsr/impl/postprocess.py")
+s2 = p2.read_text()
+s2 = s2.replace(
+    '    scale: Literal[2, 4] = 2\n',
+    '    scale: Literal[2, 4] = __import__("os").environ.get("CV_SCALE", "2") == "4" and 4 or 2\n')
+p2.write_text(s2)
+print("patches baked")
+PYEOF
+
+# official pipeline + shim (block_sparse_attn via flashdreams' triton impl)
+RUN git clone https://github.com/OpenImagingLab/FlashVSR.git /root/official_flashvsr \
+    && printf 'import sys\nsys.path.insert(0, "/root/flashdreams/integrations_v2/flashvsr/impl/transformer")\nfrom triton_sparse_attn import block_sparse_attn_func\n' \
+       > /root/official_flashvsr/block_sparse_attn.py \
+    && mkdir -p /root/official_flashvsr/examples/WanVSR \
+    && ln -s /models/FlashVSR-v1.1 /root/official_flashvsr/examples/WanVSR/FlashVSR-v1.1
+
+# python deps — the pinned set (from tonight's debugging)
+RUN pip3 install torchao==0.13.0 transformers==4.44.2 pydantic pyyaml sentencepiece \
+    accelerate ftfy einops imageio imageio-ffmpeg modelscope pillow numpy huggingface_hub
+
+# runner scripts
+COPY run_sample_generic.py segment_loop.py audio_stage.py qc_gate.py eye.py config.py sandbox.py /root/
+
+# weights: mount at /models/FlashVSR-v1.1 (HF cache volume) OR bake in:
+# RUN python3 -c "from huggingface_hub import snapshot_download; snapshot_download('JunhaoZhuang/FlashVSR-v1.1')"
+
+ENV CV_ENV_READY=1
+WORKDIR /root/official_flashvsr/examples/WanVSR
+CMD ["/bin/bash"]

@@ -1,0 +1,25 @@
+[project]
+name = "cinevault-restore"
+version = "0.1.0"
+description = "Automated AI film restoration & mastering pipeline: SD/HD -> 4K masters + QC guardrails + sales demo"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic>=2.6",
+    "pyyaml>=6.0",
+    "typer>=0.12",
+    "numpy>=1.26",
+    "pillow>=10.0",
+]
+
+[project.optional-dependencies]
+scene = ["scenedetect>=0.6.4"]
+gpu = [
+    # wired in the GPU phase; versions pinned at first run with weight revisions
+    "torch>=2.3",
+    "realesrgan>=0.3.0",
+]
+test = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
